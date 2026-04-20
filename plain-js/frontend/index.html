@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Todo App</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      max-width: 600px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    input {
+      padding: 8px;
+      width: 70%;
+    }
+
+    button {
+      padding: 8px;
+      cursor: pointer;
+    }
+
+    .todo {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      border-bottom: 1px solid #ccc;
+      padding: 5px 0;
+    }
+
+    .done {
+      text-decoration: line-through;
+      color: gray;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Todo App</h1>
+
+  <input type="text" id="todo-input" placeholder="Add task..." />
+  <button onclick="addTodo()">Add</button>
+
+  <div id="todo-list"></div>
+
+  <script>
+    const API = "http://localhost:3000/api";
+
+    const render = (todos) => {
+      const list = document.getElementById("todo-list");
+      list.innerHTML = "";
+
+      todos.forEach(todo => {
+        const div = document.createElement("div");
+        div.className = "todo";
+
+        div.innerHTML = `
+          <span class="${todo.completed ? 'done' : ''}">
+            ${todo.title}
+          </span>
+          <div>
+            <button onclick="toggleTodo(${todo.id}, ${!todo.completed})">✓</button>
+            <button onclick="deleteTodo(${todo.id})">X</button>
+          </div>
+        `;
+
+        list.appendChild(div);
+      });
+    };
+
+    const fetchTodos = async () => {
+      const res = await fetch(`${API}/todos`);
+      const data = await res.json();
+      render(data);
+    };
+
+    const addTodo = async () => {
+      const input = document.getElementById("todo-input");
+      const title = input.value.trim();
+      if (!title) return;
+
+      await fetch(`${API}/todos`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ title })
+      });
+
+      input.value = "";
+      fetchTodos();
+    };
+
+    const toggleTodo = async (id, completed) => {
+      await fetch(`${API}/todos/${id}`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ completed })
+      });
+      fetchTodos();
+    };
+
+    const deleteTodo = async (id) => {
+      await fetch(`${API}/todos/${id}`, { method: "DELETE" });
+      fetchTodos();
+    };
+
+    fetchTodos();
+  </script>
+
+</body>
+</html>
